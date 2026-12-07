@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="no-referrer">
-    <title>NOVASPORTS LIVE</title>
+    <title>DEMO LIVE</title>
     <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/NovaplayGO/novaimg/main/NovaSports.png">
-    <!-- Hls.js optimizado para streaming IPTV en directo -->
+    <!-- Hls.js y Flv.js para streaming IPTV en directo -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flv.js/1.6.2/flv.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -164,28 +165,47 @@
     }
 
     async function getSignal() {
-        try {
-            updateStatus("Conectando con Servidor...");
-            const data = await fetchSafeData("obtener_json");
-            if (!data) return "";
-            for (const cat of data) {
-                const ch = (cat.items || []).find(i => i.name === "TIGO SPORTS");
-                if (ch) {
-                    updateStatus("Transmisión Eventos Permitido.");
-                    return ch.url || "";
-                }
-            }
-        } catch (e) {}
-        return "";
+        return "http://45.177.206.26:9000/live/canal17.flv";
     }
 
     async function playSignal(url) {
-        if (currentUrl === url && hls) return;
+        if (currentUrl === url) return;
         loader.style.display = 'block';
         currentUrl = url;
         eventEnded.style.display = 'none';
 
-        if (Hls.isSupported()) {
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+        if (window.flvPlayer) {
+            window.flvPlayer.destroy();
+            window.flvPlayer = null;
+        }
+
+        if (url.endsWith('.flv') && typeof flvjs !== 'undefined' && flvjs.isSupported()) {
+            const flvPlayer = flvjs.createPlayer({
+                type: 'flv',
+                url: url,
+                isLive: true,
+                cors: true
+            });
+            flvPlayer.attachMediaElement(video);
+            flvPlayer.load();
+            flvPlayer.play().then(() => {
+                audioBtn.style.display = 'none';
+                loader.style.display = 'none';
+                updateStatus("Conectado.");
+                isConnectedOnce = true;
+                if (statusTerminal) statusTerminal.style.display = 'none';
+            }).catch(() => {
+                video.muted = true;
+                flvPlayer.play().catch(() => {});
+                audioBtn.style.display = 'flex';
+                loader.style.display = 'none';
+            });
+            window.flvPlayer = flvPlayer;
+        } else if (Hls.isSupported()) {
             if (hls) hls.destroy();
             hls = new Hls({
                 enableWorker: true,

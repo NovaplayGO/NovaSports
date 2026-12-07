@@ -1,4 +1,4 @@
-# 🚀 NovaSports
+# 🚀 DEMO
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/novaplaygo/novaimg/main/novasplash.webp" width="120" alt="NovaPlay Logo">
